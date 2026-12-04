@@ -126,8 +126,10 @@ taste is theirs, so hand them real options instead of one winner.
   its delivery faults (baked corners, transparency, a link iOS ignores); fixing those without redrawing
   is a third option.
 - **One sheet:** `render.js --compare current.png icon.svg runner-up.svg --names "Current,Recommended: …,
-  Alternative: …" --neighbours <market> --out icon-design` → `icon-design/compare.png`. Under it, one line
-  per option (idea, style, what it gives up) and your recommendation with the words that decided it.
+  Alternative: …" --neighbours <market> --out icon-design` → `icon-design/compare.png`. Write the
+  captions in the user's language and in plain words — no style letters or internal codes (the sheet
+  already numbers the columns A, B, C). Under it, one line per option (idea, style, what it gives up)
+  and your recommendation with the words that decided it.
 - **Wait for the pick, then wire it.** If the user asked you not to stop, or nobody can answer (a batch
   or automated run), wire the recommendation and say where the alternative is. If they pick an option
   that had only one round, finish it first.
