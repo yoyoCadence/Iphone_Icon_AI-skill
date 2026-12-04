@@ -144,6 +144,39 @@ chose a pen nib signing a line — "underwrite" taken literally — at 6.5 each.
   well-made but familiar sign: a nib suggests e-signatures before it suggests underwriting.
 - **The evidence is thin.** Each score is still one reviewer's eye, over two runs per brief.
 
+## What the owner actually chose
+
+All finished candidates were put on one review page (current icon plus every chosen and runner-up
+design, each at hero, 60pt and 29pt), and the owner picked one per app. The picks then shipped as
+pull requests to each project, every one passing that project's own tests and CI before merge.
+
+| Project | Reviewer's recommendation | Owner's pick |
+|---|---|---|
+| dinner picker | bitten die (rendered) | **same** |
+| comic calendar | page with a burst through its corner | **same** |
+| memecoin research | folded ticker-tape M | **same** |
+| portfolio dashboard | allocation ring with one drifted class | **same** |
+| underwriting research | night iceberg (a runner-up, finished afterwards) | **same** |
+| holder-value research | lime ≠ from a later run | the first run's ≠ — same idea, other execution |
+| lunch-order ledger | bento on the brand green | the round-1 **runner-up**: a card-stock ticket on green |
+| quant workstation | hot α on an anvil | **kept the current icon** |
+| growth tracker | keep the skill's earlier redesign | **went back to the icon before it** |
+| racing game | yellow toy car | **none** — kept the current icon |
+
+The recommendation matched in 5 of 10, and in 6 counting the ≠ by idea. In three projects the owner
+kept the icon the app already had. Taste is the owner's, and one reviewer's eye agrees with it about
+half the time.
+
+**Change made (SKILL.md step 5).** The skill no longer hands over a single winner. It finishes the
+runner-up to the same standard, puts the app's current icon on the same sheet
+(`render.js --compare` now takes a PNG and `--names` captions), states its recommendation and the
+words behind it, and waits for the pick before wiring. In unattended runs it wires the
+recommendation and says where the alternative is.
+
+**A delivery fact found while shipping.** Three of the projects serve their UI on `127.0.0.1` only, so
+no phone can reach them and the home-screen icon only appears as a favicon or a desktop "install as
+app". SKILL.md now asks to check where the page is served before the user chooses.
+
 ## Cost
 
 About 175–270 k tokens and 3–17 minutes per run. That covers 9 runs in round 1, 7 in round 2, 6 in

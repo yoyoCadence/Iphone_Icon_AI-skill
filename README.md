@@ -59,7 +59,8 @@ delivers. One to three material rounds is normal — that is the process working
 2. **Concept** — metaphor ladder (object → action → feeling → letter); three tests: readable at 29pt, ownable, no collision with famous icons.
 3. **Build — bold first, beautiful second** — flat block-out, then one of seven style recipes (lit glyph, rendered object, liquid glass, layered paper, luminous, monogram, horizon scene) with SVG lighting rigs.
 4. **Render → critique** — `render.js` makes the PNGs and a home-screen preview among saturated neighbours; `validate.py` reports transparency, subject coverage, centre of mass, mask intrusion and contrast; Claude reads the images and fixes what it sees.
-5. **Deliver** — `inject.py` wires the head block and manifest, keeps the page's own choices, picks URLs that survive your hosting, and refuses to rewire a page that is already wired.
+5. **Finalists** — the recommended icon, the finished runner-up and your current icon on one sheet (`render.js --compare … --names`); you pick, then it wires your pick.
+6. **Deliver** — `inject.py` wires the head block and manifest, keeps the page's own choices, picks URLs that survive your hosting, and refuses to rewire a page that is already wired.
 
 ### Scripts (usable on their own)
 | | |
@@ -159,7 +160,8 @@ Claude 會寫概念筆記 → 先用平塗色塊打底、在 29pt 和搶眼鄰�
 2. **概念**：隱喻階梯（物件 → 動作 → 感受 → 字母），三個檢驗：29pt 看得懂、換成競品會被發現、不撞知名 icon。
 3. **先求醒目，再求精緻**：平塗打底，再套七種風格配方之一（受光字形、實體物件、液態玻璃、層疊紙張、發光線條、單字母、地平線場景），每種附 SVG 打光骨架。
 4. **出圖 → 審視**：`render.js` 產生 PNG 與主畫面預覽；`validate.py` 回報透明、主體面積、重心、遮罩侵入、對比；Claude 看圖修圖。
-5. **交付**：`inject.py` 寫入 head 區塊與 manifest，保留頁面原有設定，依部署方式選對網址；已經接好的頁面它會拒絕覆蓋。
+5. **決選**：推薦版、精修過的另一個選項、你現在的 icon 放在同一張比較圖（`render.js --compare … --names`），由你選，再接上你選的那個。
+6. **交付**：`inject.py` 寫入 head 區塊與 manifest，保留頁面原有設定，依部署方式選對網址；已經接好的頁面它會拒絕覆蓋。
 
 ### 實測
 - **市場對照**：以八個類別的 App Store 真實龍頭為對照測試 skill；風格規則從「全是 3D」到「全是扁平」，再到「依調性選擇」的過程。→ [docs/market-benchmark.md](docs/market-benchmark.md)

@@ -228,7 +228,7 @@ Name:        "Bramble" (7 chars)
 
 ## 4–6. Build, render and critique, deliver
 
-These steps live in `SKILL.md` (steps 3–5) with the exact commands; the recipes are in `styles.md`,
+These steps live in `SKILL.md` (steps 3–6) with the exact commands; the recipes are in `styles.md`,
 the critique order in `critique.md`, the delivery details in `ios-delivery.md`. Two reminders that
 matter most here: block out the silhouette flat before adding material, and stop polishing when the
 29pt tile reads instantly among bright neighbours and the 1024 hero shows one consistent light.
