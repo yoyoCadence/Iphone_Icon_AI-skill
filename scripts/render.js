@@ -7,7 +7,7 @@
  * Usage:
  *   node render.js <icon.svg> [--out <dir>] [--label "App name"] [--sizes 1024,512,192,180]
  *                             [--no-preview] [--grid] [--preview-dir <dir>] [--draft] [--quiet]
- *   node render.js --compare a.svg b.svg [c.svg …] [--out <dir>] [--label "App name"]
+ *   node render.js --compare a.svg b.svg [c.svg|current.png …] [--names "Current,Pick,…"] [--out <dir>]
  *
  * Outputs (in --out, default: ./icons next to the SVG):
  *   icon.svg               copy of the source (kept so the HTML can also link an SVG favicon)
@@ -43,8 +43,10 @@ const HELP = `render.js — render an icon SVG to iPhone/PWA PNG sizes + a home-
                      (keeps design files out of a deployed folder such as public/icons)
   --draft            block-out / work-in-progress: render only icon-1024 + preview (+grid) into the
                      preview dir and leave the deployable PNGs in --out untouched
-  --compare a b …    render 2–4 SVG variants side by side (hero + 60/29pt among bright neighbours,
-                     both wallpapers) into <out>/compare.png — for choosing between concepts
+  --compare a b …    render 2–4 variants side by side (hero + 60/29pt among bright neighbours,
+                     both wallpapers) into <out>/compare.png — for choosing between concepts, and
+                     for the finalist sheet. SVGs, or a PNG/JPEG for the app's current icon
+  --names "A,B,…"    column captions for --compare (default: the shortest distinguishing path)
   --quiet            less logging
 `;
 
@@ -70,7 +72,7 @@ function die(msg) {
 
 function parseArgs(argv) {
   const args = { svg: null, out: null, label: 'App', sizes: [], preview: true, grid: false, quiet: false, previewDir: null,
-    draft: false, compare: null };
+    draft: false, compare: null, names: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--compare') { args.compare = []; continue; }
@@ -84,13 +86,15 @@ function parseArgs(argv) {
     else if (a === '--preview-dir') args.previewDir = argv[++i];
     else if (a === '--neighbours' || a === '--neighbors') args.neighbours = argv[++i];
     else if (a === '--quiet') args.quiet = true;
+    else if (a === '--names') args.names = String(argv[++i]).split(',').map((s) => s.trim());
     else if (a === '--help' || a === '-h') { console.log(HELP); process.exit(0); }
     else if (a.startsWith('-')) die(`unknown option ${a}\n${HELP}`);
     else if (!args.svg) args.svg = a;
     else die(`unexpected argument ${a}`);
   }
   if (args.compare) {
-    if (args.compare.length < 2 || args.compare.length > 4) die('--compare takes 2–4 SVG files');
+    if (args.compare.length < 2 || args.compare.length > 4) die('--compare takes 2–4 files (SVG, or PNG/JPEG for an existing icon)');
+    if (args.names && args.names.length !== args.compare.length) die('--names needs one name per --compare file');
     for (const f of args.compare) if (!fs.existsSync(f)) die(`no such file: ${f}`);
     if (!args.out) args.out = path.join(path.dirname(path.resolve(args.compare[0])), 'icon-design');
     return args;
@@ -300,7 +304,7 @@ async function svgToDataUrl(browser, svgText, size) {
   return 'data:image/png;base64,' + buf.toString('base64');
 }
 
-async function renderCompare(browser, files, label, file, real = []) {
+async function renderCompare(browser, files, label, file, real = [], names = null) {
   const variants = [];
   // label each variant with the shortest path suffix that tells it apart from the others
   const parts = files.map((f) => path.resolve(f).split(path.sep).filter(Boolean));
@@ -315,8 +319,13 @@ async function renderCompare(browser, files, label, file, real = []) {
     return parts[i].join('/');
   };
   for (const [i, f] of files.entries()) {
-    const shown = labelOf(i);
-    variants.push({ name: `${String.fromCharCode(65 + i)} · ${shown}`, url: await svgToDataUrl(browser, normalizeSvg(fs.readFileSync(f, 'utf8')), 512) });
+    const shown = names ? names[i] : labelOf(i);
+    const buf = fs.readFileSync(f);
+    // an existing icon is usually a PNG/JPEG: show it as it is (it is the baseline the user compares against)
+    const raster = buf[0] === 0x89 ? 'image/png' : buf[0] === 0xff && buf[1] === 0xd8 ? 'image/jpeg' : null;
+    const url = raster ? `data:${raster};base64,${buf.toString('base64')}`
+      : await svgToDataUrl(browser, normalizeSvg(buf.toString('utf8')), 512);
+    variants.push({ name: `${String.fromCharCode(65 + i)} · ${shown}`, url });
   }
   const tile = (url, px) => `<div class="i sq" style="width:${px}px;height:${px}px"><img src="${url}"></div>`;
   const nb = (bg, glyph) => `<div class="i sq" style="width:104px;height:104px;background:${bg}"><svg viewBox="0 0 120 120" width="100%" height="100%">${glyph}</svg></div>`;
@@ -381,7 +390,7 @@ async function main() {
     if (!pw) die('--compare needs Playwright (npm i -D playwright && npx playwright install chromium)');
     fs.mkdirSync(args.out, { recursive: true });
     const browser = await launchBrowser(pw);
-    try { await renderCompare(browser, args.compare, args.label, path.join(args.out, 'compare.png'), loadNeighbours(args.neighbours)); } finally { await browser.close(); }
+    try { await renderCompare(browser, args.compare, args.label, path.join(args.out, 'compare.png'), loadNeighbours(args.neighbours), args.names); } finally { await browser.close(); }
     log(`  compare.png  (${args.compare.length} variants) → ${args.out}`);
     return;
   }

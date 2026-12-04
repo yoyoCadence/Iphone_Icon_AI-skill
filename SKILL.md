@@ -115,7 +115,24 @@ comparisons don't count as rounds; expect one to three material rounds after the
 local fixes are fine. If the *concept* had to change twice, go back to step 2. `validate.py` gives mechanical facts
 (transparency, coverage, centre of mass, contrast, corner intrusion); your eyes judge the rest.
 
-### 5. Deliver
+### 5. Show the finalists; the user picks (before wiring)
+Your choice is a recommendation, not the decision. On ten real projects the owner picked the
+recommended icon in 5, kept the existing icon in 2, chose the runner-up in 2 and rejected all in 1 —
+taste is theirs, so hand them real options instead of one winner.
+- **Finish the runner-up too** if it passed every gate (one round is enough), so the two are judged at
+  the same fidelity: a rough runner-up loses for being rough, not for being worse. Save it as
+  `runner-up.svg`.
+- **Put the current icon in the sheet** when the app has one — keeping it is a legitimate outcome. Name
+  its delivery faults (baked corners, transparency, a link iOS ignores); fixing those without redrawing
+  is a third option.
+- **One sheet:** `render.js --compare current.png icon.svg runner-up.svg --names "Current,Recommended: …,
+  Alternative: …" --neighbours <market> --out icon-design` → `icon-design/compare.png`. Under it, one line
+  per option (idea, style, what it gives up) and your recommendation with the words that decided it.
+- **Wait for the pick, then wire it.** If the user asked you not to stop, or nobody can answer (a batch
+  or automated run), wire the recommendation and say where the alternative is. If they pick an option
+  that had only one round, finish it first.
+
+### 6. Deliver
 - **Page without icon wiring:** `python3 scripts/inject.py index.html --name "Name" --bg "#tile-bottom"`.
   It keeps the page's own `theme-color`, status-bar and web-app choices unless you pass the matching
   option (`--theme` = the brand colour for a page that has none), writes or updates the manifest, and
@@ -139,15 +156,18 @@ local fixes are fine. If the *concept* had to change twice, go back to step 2. `
 
 Read `references/ios-delivery.md` for the tags, the standalone trade-off (tell the user in one
 sentence) and the two-minute on-device test. Hand off with: the preview image, one sentence on what
-the icon depicts and why it fits, the file list, the assumption most likely to be wrong, and the
-runner-up concept in one line.
+the icon depicts and why it fits, the file list, and the assumption most likely to be wrong. Check
+where the page is served first: a server bound to `127.0.0.1` or `localhost` is unreachable from a
+phone, so a home-screen icon there only shows as a favicon or in a desktop "install as app" — say so
+before the user chooses.
 
 ## Output layout
 ```
 <project>/
 ├── icon.svg                 ← editable master, keep it
+├── runner-up.svg            ← the finished alternative shown in compare.png
 ├── icons/                   ← deployable: icon-512/192.png, apple-touch-icon.png (180), icon.svg
-├── icon-design/             ← not deployed: icon-1024.png (master), preview.png, grid.png, compare.png
+├── icon-design/             ← not deployed: icon-1024.png (master), preview.png, grid.png, compare.png (finalists)
 ├── manifest.webmanifest
 └── index.html               ← <head> block injected (or the project's existing wiring, untouched)
 ```
@@ -180,7 +200,7 @@ create `./<app-slug>-icon/` only when the current folder is unrelated.
 |---|---|
 | `scripts/render.js <svg> --out <dir> [--preview-dir <dir>] [--draft] --label <name> [--grid] [--sizes 167,152]` | SVG → PNG set + home-screen preview among bright neighbours (Playwright/Chromium); `--draft` for block-outs; warns on heavy files |
 | `scripts/render.js … --neighbours <folder>` | use real icons (e.g. the category's leaders) as neighbours in preview.png and compare.png |
-| `scripts/render.js --compare a.svg b.svg [c.svg d.svg] --out icon-design` | variants side by side at hero, 60pt and 29pt among bright neighbours |
+| `scripts/render.js --compare a.svg b.svg [current.png …] [--names "…"] --out icon-design` | 2–4 variants side by side at hero, 60pt and 29pt among bright neighbours; a PNG/JPEG for the current icon; captions with `--names` |
 | `scripts/validate.py <png> [--json]` | transparency, subject coverage, centre of mass, corner & maskable intrusion, contrast, tonal depth; scene-aware |
 | `scripts/inject.py <html> --name [--theme --bg --web-path --start-url --status-bar --no-standalone --force --print --out --snippet]` | head tags + manifest; refuses to rewire an already-wired page; relative URLs by default; idempotent |
 | `scripts/ribbon.py --path/--spiral … --width A:B --colors … [--range T0:T1 --cap round --side front\|back]` | variable-width, colour-graded strokes (trails, orbits, brush strokes) as seamless SVG |
