@@ -65,6 +65,12 @@ class InjectTest(unittest.TestCase):
         out = p.read_text(encoding="utf-8")
         self.assertTrue(out.startswith("<!doctype html>\n<html>\n<head>"), out[:60])
 
+    def test_quoted_gt_in_html_attribute(self):
+        p = self.page('<!doctype html><html data-condition="width > 600"><body>Hello</body></html>\n')
+        self.assertEqual(run(self.dir, "index.html", "--name", "X").returncode, 0)
+        out = p.read_text(encoding="utf-8")
+        self.assertIn('<html data-condition="width > 600">\n<head>', out)
+
     def test_charset_in_body_is_ignored(self):
         p = self.page('<!doctype html>\n<html><head><title>X</title></head><body><meta charset="utf-8"></body></html>\n')
         self.assertEqual(run(self.dir, "index.html", "--name", "X").returncode, 0)
