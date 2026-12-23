@@ -109,6 +109,26 @@ class InjectTest(unittest.TestCase):
         self.assertTrue((out / "manifest.webmanifest").exists())
         self.assertFalse((out / "head-snippet.html").exists())
 
+    def test_warns_when_the_home_screen_name_is_too_long(self):
+        self.page('<!doctype html>\n<html><head><title>Tidewatch — tide charts for sailors</title></head><body></body></html>\n')
+        r = run(self.dir, "index.html")                 # name falls back to the page title
+        self.assertEqual(r.returncode, 0, r.stderr)    # still writes the page: a warning, not an error
+        self.assertIn("is 35 characters", r.stderr)
+        self.assertIn("the page <title>", r.stderr)
+        r = run(self.dir, "index.html", "--name", "Tidewatch Pro")
+        self.assertIn("(from --name) is 13 characters", r.stderr)
+        r = run(self.dir, "index.html", "--name", "Tidewatch")
+        self.assertNotIn("home screen name", r.stderr)
+        r = run(self.dir, "--print", "--out", str(self.dir / "public"), "--name", "潮汐觀測站專業版潮汐觀測站")
+        self.assertIn("is 13 characters", r.stderr)
+
+    def test_no_name_warning_when_the_page_keeps_its_own_title_meta(self):
+        self.page('<!doctype html>\n<html><head><meta name="apple-mobile-web-app-title" content="A very long app title">'
+                  '<title>T</title></head><body></body></html>\n')
+        r = run(self.dir, "index.html")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("home screen name", r.stderr)   # the page chose it; this run does not write it
+
 
 if __name__ == "__main__":
     unittest.main()
