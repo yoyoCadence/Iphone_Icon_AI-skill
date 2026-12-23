@@ -92,7 +92,7 @@ def subject_map(px, n):
 
 
 def analyse(path: Path):
-    im = Image.open(path)
+    im = Image.open(path)   # main() turns an unreadable file into exit code 2
     im.load()
     w, h = im.size
     findings = []   # (level, text)  level in {"ok", "warn", "fail"}
@@ -270,7 +270,11 @@ def main(argv):
         if not path.exists():
             print(f"validate.py: no such file {p}", file=sys.stderr)
             return 2
-        findings, metrics = analyse(path)
+        try:
+            findings, metrics = analyse(path)
+        except (OSError, SyntaxError, ValueError) as e:   # not an image, truncated, unsupported
+            print(f"validate.py: cannot read {p} as an image ({e})", file=sys.stderr)
+            return 2
         out[p] = {"findings": [{"level": l, "text": t} for l, t in findings], "metrics": metrics}
         if not as_json:
             print(f"\n{p}  ({metrics['width']}×{metrics['height']})")

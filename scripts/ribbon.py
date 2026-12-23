@@ -45,14 +45,24 @@ def parse_path(d):
     toks = re.findall(r"[MLCQZmlcqz]|-?\d*\.?\d+(?:e-?\d+)?", d)
     if any(t.islower() for t in toks if t.isalpha()):
         die("--path supports absolute commands only (M L C Q Z)")
+    need = {"M": 2, "L": 2, "Q": 4, "C": 6}
     segs, i, cur, start, cmd = [], 0, None, None, None
-    num = lambda: float(toks[i])  # noqa: E731
     while i < len(toks):
         if toks[i].isalpha():
             cmd = toks[i]; i += 1
             if cmd == "Z" and cur and start:
                 segs.append(("L", cur, start)); cur = start
             continue
+        if cmd is None:
+            die("--path must start with M")
+        if cmd == "Z":
+            die(f"unexpected number {toks[i]!r} after Z")
+        args = toks[i:i + need[cmd]]
+        if len(args) < need[cmd] or any(a.isalpha() for a in args):
+            die(f"--path: {cmd} needs {need[cmd]} numbers")
+        if cmd == "M" and segs:
+            # a ribbon is one continuous stroke; a second M would be bridged by a straight band
+            die("--path must be one continuous stroke (only one M)")
         if cmd == "M":
             cur = start = (float(toks[i]), float(toks[i + 1])); i += 2; cmd = "L"
         elif cmd == "L":
@@ -166,6 +176,8 @@ def main(argv):
         o[k[2:]] = argv[i + 1]; i += 2
     if bool(o["path"]) == bool(o["spiral"]):
         die("give exactly one of --path or --spiral")
+    if o["path"] and o["side"] != "all":
+        die("--side only applies to --spiral")
     n = int(o["samples"])
     samples = path_samples(parse_path(o["path"]), n) if o["path"] else spiral_samples(o["spiral"], n)
 
