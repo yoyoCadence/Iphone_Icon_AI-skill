@@ -47,6 +47,8 @@ from pathlib import Path
 
 START = "<!-- iphone-icon:start -->"
 END = "<!-- iphone-icon:end -->"
+# an opening tag whose attributes may hold ">" inside quoted values
+TAG_ATTRS = r"""(?:\s(?:[^>"']|"[^"]*"|'[^']*')*)?>"""
 BLOCK_RE = re.compile(r"[ \t]*" + re.escape(START) + r".*?" + re.escape(END) + r"[ \t]*\n?", re.S)
 
 
@@ -213,7 +215,7 @@ def main(argv):
         lines.append(f'<link rel="icon" type="image/svg+xml" href="{esc(web + "/icon.svg?v=" + file_hash(icons_dir / "icon.svg"))}">')
     existing_manifest = find_link(outside, "manifest")
     if existing_manifest:
-        manifest_href = strip_query(tag_attr(existing_manifest, "href"))
+        manifest_href = strip_query(tag_attr(existing_manifest, "href") or "") or o["manifest"]
     elif web.startswith("/"):
         manifest_href = "/" + o["manifest"]          # absolute icon paths → absolute manifest (nested routes)
     else:
@@ -291,16 +293,21 @@ def main(argv):
     if not re.search(r'<meta[^>]*name=["\']viewport["\']', src, re.I):
         to_insert.insert(0, '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
         print("inject.py: added a viewport meta (page had none)", file=sys.stderr)
-    head = re.search(r"<head[^>]*>", src, re.I)
+    head = re.search(r"<head" + TAG_ATTRS, src, re.I)   # not <header>
     if head:
-        charset = re.search(r"<meta[^>]*charset[^>]*>", src[head.end():], re.I)
+        head_end = re.search(r"</head\s*>", src[head.end():], re.I)
+        head_src = src[head.end():head.end() + head_end.start()] if head_end else src[head.end():]
+        charset = re.search(r"<meta[^>]*charset[^>]*>", head_src, re.I)
         pos = head.end() + charset.end() if charset else head.end()
         im = re.match(r"\n([ \t]*)", src[head.end():])
         indent = im.group(1) if im else ""
         src = src[:pos] + "\n" + "\n".join(indent + l for l in to_insert) + src[pos:]
     else:
-        src = "<head>\n" + "\n".join(to_insert) + "\n</head>\n" + src
-        print("inject.py: no <head> found — prepended one", file=sys.stderr)
+        # after <html …> or the doctype, never before the doctype (that would switch to quirks mode)
+        anchor = re.search(r"<html" + TAG_ATTRS, src, re.I) or re.search(r"<!doctype[^>]*>", src, re.I)
+        pos = anchor.end() if anchor else 0
+        src = src[:pos] + ("\n" if pos else "") + "<head>\n" + "\n".join(to_insert) + "\n</head>\n" + src[pos:].lstrip("\n")
+        print("inject.py: no <head> found — added one", file=sys.stderr)
 
     html_path.write_text(src, encoding="utf-8")
     man_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
