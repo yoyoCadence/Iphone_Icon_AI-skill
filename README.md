@@ -72,6 +72,8 @@ delivers. One to three material rounds is normal — that is the process working
 | `python3 scripts/ribbon.py --spiral … / --path …` | strokes whose width and colour change along their length |
 | `python3 scripts/extract_brand.py index.html styles.css` | title, colours, fonts, copy, existing icon wiring |
 
+Unit tests for `inject.py` (standard library only, run in CI): `python3 -m unittest discover -s tests`
+
 ### Tested
 - **Market benchmark** — the skill tested against the real App Store leaders of eight categories;
   how its style rule went from all-3D to all-flat to choosing by tone. → [docs/market-benchmark.md](docs/market-benchmark.md)
