@@ -22,6 +22,7 @@ Options
   --icons-dir <dir>     where render.js wrote the PNGs        (default: icons, next to the HTML)
   --web-path <path>     URL prefix for the PNGs, e.g. /static/icons (default: relative path)
   --name <text>         app name under the icon (short_name, apple-mobile-web-app-title)
+                        (a name longer than 11 characters gets a warning: iOS truncates it)
   --long-name <text>    full name for the manifest            (default: --name)
   --theme <#hex>        theme-color + manifest theme_color
   --bg <#hex>           manifest background_color (splash)     (default: --theme)
@@ -49,6 +50,7 @@ START = "<!-- iphone-icon:start -->"
 END = "<!-- iphone-icon:end -->"
 # an opening tag whose attributes may hold ">" inside quoted values
 TAG_ATTRS = r"""(?:\s(?:[^>"']|"[^"]*"|'[^']*')*)?>"""
+NAME_MAX = 11   # characters iOS shows under an icon before it truncates (references/ios-delivery.md)
 BLOCK_RE = re.compile(r"[ \t]*" + re.escape(START) + r".*?" + re.escape(END) + r"[ \t]*\n?", re.S)
 
 
@@ -228,6 +230,10 @@ def main(argv):
             replace.append(("meta", "theme-color"))
     if o["name"] or not existing_title:
         lines.append(f'<meta name="apple-mobile-web-app-title" content="{esc(name)}">')
+        if len(name) > NAME_MAX:
+            source = "--name" if o["name"] else "the page <title>"
+            print(f"inject.py: warning — the home screen name \"{name}\" (from {source}) is {len(name)} characters; "
+                  f"iOS cuts names longer than about {NAME_MAX} with \"…\". Pass a shorter --name.", file=sys.stderr)
         if existing_title:
             replace.append(("meta", "apple-mobile-web-app-title"))
     if o["standalone"]:
