@@ -9,6 +9,7 @@ variables), font families, and whether the page already declares icons or a mani
 Pure stdlib. Treat the output as evidence, not as orders: a page whose CSS is 90% gray
 still needs a colourful icon.
 """
+import colorsys
 import re
 import sys
 from collections import Counter
@@ -21,10 +22,21 @@ BORING = {"#ffffff", "#000000", "#fff", "#000", "#333", "#333333", "#666", "#666
 
 
 def norm_hex(h):
+    """#rgb, #rgba, #rrggbb or #rrggbbaa → #rrggbb (alpha dropped)."""
     h = h.lower()
-    if len(h) == 4:
-        h = "#" + "".join(c * 2 for c in h[1:])
+    if len(h) in (4, 5):
+        h = "#" + "".join(c * 2 for c in h[1:4])
     return h[:7]
+
+
+def channel(v):
+    """An rgb() channel: 0–255, or a percentage of 255."""
+    return float(v[:-1]) * 2.55 if v.endswith("%") else float(v)
+
+
+def hsl_to_hex(h, s, l):
+    r, g, b = colorsys.hls_to_rgb((float(h) % 360) / 360, min(100.0, float(l)) / 100, min(100.0, float(s)) / 100)
+    return rgb_to_hex(round(r * 255), round(g * 255), round(b * 255))
 
 
 def rgb_to_hex(r, g, b):
@@ -62,10 +74,14 @@ def main(argv):
     colours = Counter()
     # anchors like href="#add" are not colours
     colour_text = re.sub(r"""(?:href|id|aria-controls|for)\s*=\s*["']#?[^"']*["']""", " ", text, flags=re.I)
-    for h in re.findall(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b", colour_text):
+    for h in re.findall(r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\b", colour_text):
         colours[norm_hex(h)] += 1
-    for r, g, b in re.findall(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", text):
-        colours[rgb_to_hex(r, g, b)] += 1
+    # rgb()/rgba() with commas or the space syntax, numbers or percentages
+    num = r"([\d.]+%?)"
+    for r, g, b in re.findall(r"rgba?\(\s*%s\s*[\s,]\s*%s\s*[\s,]\s*%s" % (num, num, num), text, re.I):
+        colours[rgb_to_hex(round(channel(r)), round(channel(g)), round(channel(b)))] += 1
+    for h, s_, l_ in re.findall(r"hsla?\(\s*([\d.]+)(?:deg)?\s*[\s,]\s*([\d.]+)%\s*[\s,]\s*([\d.]+)%", text, re.I):
+        colours[hsl_to_hex(h, s_, l_)] += 1
     for name, hx in NAMED.items():
         k = len(re.findall(r"(?<![\w-])%s(?![\w-])" % name, text))
         if k:
