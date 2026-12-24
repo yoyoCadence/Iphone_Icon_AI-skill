@@ -111,19 +111,26 @@ function normalizeSvg(svgText) {
   const m = svgText.match(/<svg\b[^>]*>/i);
   if (!m) die('input does not look like an SVG (no <svg> root element)');
   let root = m[0];
-  const vb = root.match(/viewBox\s*=\s*"([^"]+)"/i);
-  let viewBox = vb ? vb[1].trim().split(/[\s,]+/).map(Number) : null;
-  if (!viewBox || viewBox.length !== 4) {
-    const w = parseFloat((root.match(/\bwidth\s*=\s*"([\d.]+)/i) || [])[1]);
-    const h = parseFloat((root.match(/\bheight\s*=\s*"([\d.]+)/i) || [])[1]);
+  // attribute values may use double or single quotes (both are valid XML)
+  const attr = (name) => {
+    const a = root.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i'));
+    return a ? (a[1] ?? a[2]) : null;
+  };
+  const vb = attr('viewBox');
+  let viewBox = vb ? vb.trim().split(/[\s,]+/).map(Number) : null;
+  if (!viewBox || viewBox.length !== 4 || viewBox.some((n) => !Number.isFinite(n))) {
+    const w = parseFloat(attr('width') || '');
+    const h = parseFloat(attr('height') || '');
     if (!w || !h) die('SVG needs a viewBox (e.g. viewBox="0 0 1024 1024")');
     viewBox = [0, 0, w, h];
+    // replace a broken viewBox rather than adding a second one (a duplicate attribute is not valid XML)
+    root = root.replace(/\sviewBox\s*=\s*(?:"[^"]*"|'[^']*')/i, '');
     root = root.replace(/<svg\b/i, `<svg viewBox="0 0 ${w} ${h}"`);
   }
   if (Math.abs(viewBox[2] - viewBox[3]) > 0.01) {
     console.warn(`render.js: WARNING viewBox is not square (${viewBox[2]}×${viewBox[3]}); the icon will be stretched.`);
   }
-  root = root.replace(/\s(width|height)\s*=\s*"[^"]*"/gi, '');
+  root = root.replace(/\s(width|height)\s*=\s*(?:"[^"]*"|'[^']*')/gi, '');
   if (!/preserveAspectRatio/i.test(root)) root = root.replace(/<svg\b/i, '<svg preserveAspectRatio="xMidYMid meet"');
   return svgText.replace(m[0], root);
 }
@@ -464,4 +471,8 @@ async function main() {
   else log(`done → ${args.out}${args.previewDir ? `  (master + previews in ${args.previewDir})` : ''}`);
 }
 
-main().catch((e) => { console.error(`render.js: ${e.message}`); process.exit(1); });
+if (require.main === module) {
+  main().catch((e) => { console.error(`render.js: ${e.message}`); process.exit(1); });
+}
+
+module.exports = { normalizeSvg, parseArgs };
